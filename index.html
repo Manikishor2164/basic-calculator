@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simple Basic Calculator</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+    body { display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; background:#f3f4f6; }
+    .calculator { background:#111827; color:#fff; width: 320px; border-radius:16px; box-shadow:0 10px 30px rgba(0,0,0,.2); overflow:hidden; }
+    .display { padding:16px; text-align:right; background:#0b1020; }
+    .display .expression { color:#9ca3af; font-size:14px; height:18px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .display .value { font-size:32px; line-height:1.2; word-break:break-all; min-height:38px; }
+    .keys { display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; padding:12px; }
+    button { appearance:none; border:none; border-radius:10px; padding:16px; font-size:18px; background:#1f2937; color:#fff; cursor:pointer; transition:.12s transform, .12s background; }
+    button:active { transform: translateY(1px); }
+    button.operator { background:#374151; }
+    button.action { background:#4b5563; }
+    button.equal { background:#2563eb; }
+    button:hover { filter: brightness(1.08); }
+    .span-2 { grid-column: span 2; }
+  </style>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const valueEl = document.getElementById('value');
+      const exprEl = document.getElementById('expression');
+
+      let currentInput = '0';
+      let storedValue = null; // number
+      let pendingOp = null;   // '+', '-', '×', '÷'
+      let justEvaluated = false;
+
+      function updateDisplay() {
+        valueEl.textContent = currentInput;
+        const expr = [storedValue !== null ? storedValue : '', pendingOp || '', (justEvaluated && pendingOp===null) ? '' : ''].filter(Boolean).join(' ');
+        exprEl.textContent = expr;
+      }
+
+      function inputDigit(d) {
+        if (justEvaluated) { currentInput = '0'; justEvaluated = false; }
+        if (currentInput.length >= 18) return;
+        if (currentInput === '0') currentInput = d; else currentInput += d;
+        updateDisplay();
+      }
+
+      function inputDot() {
+        if (justEvaluated) { currentInput = '0'; justEvaluated = false; }
+        if (!currentInput.includes('.')) {
+          currentInput += (currentInput === '' ? '0.' : '.');
+          updateDisplay();
+        }
+      }
+
+      function clearAll() {
+        currentInput = '0';
+        storedValue = null;
+        pendingOp = null;
+        justEvaluated = false;
+        updateDisplay();
+      }
+
+      function backspace() {
+        if (justEvaluated) { return; }
+        if (currentInput.length <= 1 || (currentInput.length === 2 && currentInput.startsWith('-'))) currentInput = '0';
+        else currentInput = currentInput.slice(0, -1);
+        updateDisplay();
+      }
+
+      function toggleSign() {
+        if (currentInput === '0') return;
+        currentInput = currentInput.startsWith('-') ? currentInput.slice(1) : '-' + currentInput;
+        updateDisplay();
+      }
+
+      function applyOp(op) {
+        const inputNum = Number(currentInput);
+        if (storedValue === null) {
+          storedValue = inputNum;
+        } else if (!justEvaluated && pendingOp) {
+          storedValue = compute(storedValue, inputNum, pendingOp);
+        }
+        pendingOp = op;
+        currentInput = '0';
+        justEvaluated = false;
+        updateDisplay();
+      }
+
+      function equals() {
+        if (pendingOp === null || storedValue === null) return;
+        const result = compute(storedValue, Number(currentInput), pendingOp);
+        currentInput = formatNumber(result);
+        storedValue = null;
+        pendingOp = null;
+        justEvaluated = true;
+        updateDisplay();
+      }
+
+      function compute(a, b, op) {
+        let r = 0;
+        switch (op) {
+          case '+': r = a + b; break;
+          case '-': r = a - b; break;
+          case '×': r = a * b; break;
+          case '÷': r = b === 0 ? NaN : a / b; break;
+          default: r = b;
+        }
+        return r;
+      }
+
+      function formatNumber(n) {
+        if (!isFinite(n)) return 'Error';
+        const s = String(n);
+        if (s.length <= 18) return s;
+        // Fallback to exponential if too long
+        return Number(n).toExponential(8).replace(/\+?0*(?=e)/, '');
+      }
+
+      document.querySelectorAll('[data-digit]').forEach(btn => btn.addEventListener('click', () => inputDigit(btn.dataset.digit)));
+      document.getElementById('dot').addEventListener('click', inputDot);
+      document.getElementById('clear').addEventListener('click', clearAll);
+      document.getElementById('back').addEventListener('click', backspace);
+      document.getElementById('sign').addEventListener('click', toggleSign);
+      document.querySelectorAll('[data-op]').forEach(btn => btn.addEventListener('click', () => applyOp(btn.dataset.op)));
+      document.getElementById('equals').addEventListener('click', equals);
+
+      updateDisplay();
+    });
+  </script>
+  </head>
+<body>
+  <div class="calculator" role="application" aria-label="Calculator">
+    <div class="display">
+      <div id="expression" class="expression" aria-live="polite"></div>
+      <div id="value" class="value" aria-live="polite">0</div>
+    </div>
+    <div class="keys">
+      <button class="action" id="clear">AC</button>
+      <button class="action" id="back">⌫</button>
+      <button class="action" id="sign">±</button>
+      <button class="operator" data-op="÷">÷</button>
+
+      <button data-digit="7">7</button>
+      <button data-digit="8">8</button>
+      <button data-digit="9">9</button>
+      <button class="operator" data-op="×">×</button>
+
+      <button data-digit="4">4</button>
+      <button data-digit="5">5</button>
+      <button data-digit="6">6</button>
+      <button class="operator" data-op="-">-</button>
+
+      <button data-digit="1">1</button>
+      <button data-digit="2">2</button>
+      <button data-digit="3">3</button>
+      <button class="operator" data-op="+">+</button>
+
+      <button class="span-2" data-digit="0">0</button>
+      <button id="dot">.</button>
+      <button class="equal" id="equals">=</button>
+    </div>
+  </div>
+</body>
+</html>
+
+
